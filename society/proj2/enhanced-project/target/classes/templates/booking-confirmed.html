@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Booking Confirmed - QR Code</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { background: linear-gradient(135deg, #0d1b2a, #1a1f3a); min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+        .qr-card { background: rgba(255,255,255,0.08); border-radius: 20px; padding: 40px; text-align: center; color: #fff; max-width: 500px; width: 100%; }
+        .qr-img { border-radius: 12px; padding: 10px; background: #fff; display: inline-block; margin: 20px 0; }
+        .detail-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 14px; }
+        .btn-action { background: linear-gradient(135deg, #5f89ff, #9d7bfe); border: none; border-radius: 10px; padding: 10px 24px; color: #fff; font-weight: bold; cursor: pointer; text-decoration: none; display: inline-block; margin: 6px; }
+        .badge-confirmed { background: rgba(40,167,69,0.2); color: #28a745; border-radius: 20px; padding: 6px 16px; font-size: 13px; font-weight: bold; }
+    </style>
+</head>
+<body>
+<div class="qr-card">
+    <div class="mb-2">
+        <i class="fas fa-check-circle fa-3x" style="color:#28a745;"></i>
+    </div>
+    <h3 class="mb-1">Booking Confirmed! 🎉</h3>
+    <span class="badge-confirmed"><i class="fas fa-shield-alt me-1"></i>CONFIRMED</span>
+
+    <!-- QR Code -->
+    <div class="qr-img" th:if="${qrCode != null}">
+        <img th:src="'data:image/png;base64,' + ${qrCode}" width="200" height="200" alt="Booking QR Code">
+    </div>
+    <p style="color:#aaa;font-size:13px;">Scan this QR code at parking entry/exit</p>
+
+    <!-- Booking Details -->
+    <div style="background:rgba(255,255,255,0.05);border-radius:12px;padding:16px;text-align:left;margin:16px 0;">
+        <div class="detail-row"><span style="color:#aaa;">Booking ID</span><span class="fw-bold" th:text="${bookingId}">#1234</span></div>
+        <div class="detail-row"><span style="color:#aaa;">Spot Location</span><span th:text="${spotLocation}">Chennai</span></div>
+        <div class="detail-row"><span style="color:#aaa;">Start Time</span><span th:text="${startTime}">--</span></div>
+        <div class="detail-row"><span style="color:#aaa;">End Time</span><span th:text="${endTime}">--</span></div>
+        <div class="detail-row"><span style="color:#aaa;">Duration</span><span th:text="${duration} + ' hours'">2 hours</span></div>
+        <div class="detail-row" style="border-bottom:none;"><span style="color:#aaa;">Amount</span><span style="color:#28a745;font-weight:bold;" th:text="'₹' + ${price}">₹120</span></div>
+    </div>
+
+    <div class="mt-3 d-flex flex-wrap justify-content-center">
+        <a th:href="@{/payment/checkout(bookingId=${bookingId},amount=${price},spotLocation=${spotLocation})}" class="btn-action">
+            <i class="fas fa-credit-card me-1"></i>Pay Now
+        </a>
+        <a th:href="@{/dashboard}" class="btn-action" style="background:rgba(255,255,255,0.1);">
+            <i class="fas fa-home me-1"></i>Dashboard
+        </a>
+        <a th:href="@{/bookingSpot/BookingHistory}" class="btn-action" style="background:rgba(255,255,255,0.1);">
+            <i class="fas fa-history me-1"></i>My Bookings
+        </a>
+    </div>
+
+    <p style="color:#aaa;font-size:12px;margin-top:16px;">
+        <i class="fas fa-envelope me-1" style="color:#5f89ff;"></i>
+        Confirmation email sent to <b th:text="${userEmail}">your email</b> with QR code and all booking details!
+    </p>
+</div>
+</body>
+</html>

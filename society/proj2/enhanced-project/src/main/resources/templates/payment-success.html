@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Payment Successful!</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { background: linear-gradient(135deg, #0d1b2a, #1a1f3a); min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+        .success-card { background: rgba(255,255,255,0.08); border-radius: 20px; padding: 50px 40px; text-align: center; color: #fff; max-width: 450px; }
+        .success-icon { font-size: 80px; color: #28a745; animation: pop 0.5s ease; }
+        @keyframes pop { 0%{transform:scale(0)} 100%{transform:scale(1)} }
+        .btn-home { background: linear-gradient(135deg, #5f89ff, #9d7bfe); border: none; border-radius: 10px; padding: 12px 30px; color: #fff; font-weight: bold; text-decoration: none; display: inline-block; margin-top: 20px; }
+    </style>
+</head>
+<body>
+<div class="success-card">
+    <div class="success-icon mb-3"><i class="fas fa-check-circle"></i></div>
+    <h2 class="mb-2">Payment Successful! 🎉</h2>
+    <p style="color:#aaa;">Your parking spot has been booked and payment confirmed.</p>
+
+    <div style="background:rgba(40,167,69,0.1);border-radius:12px;padding:20px;margin:20px 0;text-align:left;">
+        <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.1);">
+            <span style="color:#aaa;">Payment ID</span>
+            <span style="color:#28a745;font-weight:bold;" th:text="${paymentId}">pay_xxxx</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:6px 0;">
+            <span style="color:#aaa;">Booking ID</span>
+            <span style="font-weight:bold;" th:text="${bookingId}">#1234</span>
+        </div>
+    </div>
+
+    <p style="color:#aaa;font-size:13px;">A confirmation email has been sent to your registered email address.</p>
+
+    <a th:href="@{/dashboard}" class="btn-home"><i class="fas fa-home me-2"></i>Go to Dashboard</a>
+    <br>
+    <a th:href="@{/bookingSpot/BookingHistory}" style="color:#5f89ff;display:inline-block;margin-top:12px;font-size:14px;">View Booking History</a>
+</div>
+</body>
+</html>

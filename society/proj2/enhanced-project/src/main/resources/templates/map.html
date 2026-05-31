@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Live Parking Map</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" type="text/css" th:href="@{/css/style.css}">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.css"/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css"/>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; }
+        #map { height: 480px; width: 100%; border-radius: 14px; z-index: 1; border: 2px solid rgba(95,137,255,0.4); }
+        .map-wrap { background: rgba(8,12,35,0.92); border-radius: 18px; padding: 24px; border: 1px solid rgba(95,137,255,0.25); }
+        .leg-pill { background: rgba(0,0,0,0.6); border-radius: 30px; padding: 7px 16px; font-size: 13px; font-weight: 500; border: 1px solid rgba(255,255,255,0.12); display: flex; align-items: center; gap: 7px; color: #e0e0e0; }
+        .dot { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+        .dot-g { background: #4cff91; box-shadow: 0 0 6px #4cff91; }
+        .dot-r { background: #ff4f4f; box-shadow: 0 0 6px #ff4f4f; }
+        .dot-b { background: #5f89ff; box-shadow: 0 0 8px #5f89ff; }
+        .scard { background: rgba(255,255,255,0.055); border-radius: 14px; padding: 16px; color: #fff; cursor: pointer; transition: all 0.22s; border: 2px solid rgba(255,255,255,0.07); margin-bottom: 12px; }
+        .scard:hover { background: rgba(95,137,255,0.18); border-color: #5f89ff; transform: translateY(-3px); box-shadow: 0 8px 24px rgba(95,137,255,0.22); }
+        .scard.sel { background: rgba(95,137,255,0.22); border-color: #9d7bfe; box-shadow: 0 0 22px rgba(157,123,254,0.35); }
+        .sname { font-size: 15px; font-weight: 700; color: #ffffff; }
+        .ssub { font-size: 12px; color: rgba(255,255,255,0.45); margin-top: 2px; }
+        .bavail { background: rgba(76,255,145,0.13); color: #4cff91; border: 1px solid rgba(76,255,145,0.35); border-radius: 20px; padding: 3px 11px; font-size: 11px; font-weight: 700; }
+        .bocc { background: rgba(255,79,79,0.13); color: #ff6b6b; border: 1px solid rgba(255,79,79,0.35); border-radius: 20px; padding: 3px 11px; font-size: 11px; font-weight: 700; }
+        .dbtn { background: linear-gradient(135deg,#5f89ff,#9d7bfe); border: none; border-radius: 8px; padding: 7px 15px; color: #fff; font-size: 12px; cursor: pointer; font-weight: 600; transition: 0.2s; }
+        .dbtn:hover { opacity: 0.88; transform: scale(1.04); }
+        .bbtn { background: linear-gradient(135deg,#11998e,#38ef7d); border: none; border-radius: 8px; padding: 7px 15px; color: #fff; font-size: 12px; cursor: pointer; font-weight: 600; text-decoration: none; display: inline-block; transition: 0.2s; }
+        .bbtn:hover { opacity: 0.88; color: #fff; }
+        .rbar { background: linear-gradient(135deg,rgba(95,137,255,0.18),rgba(157,123,254,0.18)); border-radius: 12px; padding: 14px 20px; color: #fff; font-size: 13px; margin-bottom: 16px; display: none; border: 1px solid rgba(95,137,255,0.4); }
+        .rdist { color: #7eb8ff; font-weight: 800; font-size: 16px; }
+        .rtime { color: #ffd166; font-weight: 700; }
+        .gmbtn { background: linear-gradient(135deg,#4285F4,#34A853); border: none; border-radius: 8px; padding: 7px 16px; color: #fff; font-size: 12px; cursor: pointer; font-weight: 600; text-decoration: none; display: inline-block; }
+        .ptag { color: #ffd166; font-weight: 700; font-size: 13px; }
+        .ttag { color: rgba(255,255,255,0.45); font-size: 12px; }
+        .leaflet-routing-container { display: none !important; }
+        .pulse { width:16px;height:16px;border-radius:50%;background:#5f89ff;border:3px solid #fff;animation:pu 1.5s infinite; }
+        @keyframes pu{0%{box-shadow:0 0 0 0 rgba(95,137,255,0.7)}70%{box-shadow:0 0 0 12px rgba(95,137,255,0)}100%{box-shadow:0 0 0 0 rgba(95,137,255,0)}}
+    </style>
+</head>
+<body th:style="'background: linear-gradient(rgb(0 14 38/72%), rgba(6 26 79/50%)), url('+@{/images/bgImage.jpg}+') no-repeat center center/cover; background-attachment:fixed;'">
+<div class="container-fluid">
+    <nav class="navbar navbar-expand-lg">
+        <a class="navbar-brand fw-bold" style="color:#fff;" href="#">Smart Parking Booking</a>
+        <div class="collapse navbar-collapse">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item"><a class="nav-link" style="color:rgba(255,255,255,0.8);" th:href="@{/}">HOME</a></li>
+                <li class="nav-item"><a class="nav-link" style="color:rgba(255,255,255,0.8);" th:href="@{/dashboard}">DASHBOARD</a></li>
+                <li class="nav-item"><a class="nav-link fw-bold" style="color:#7eb8ff;" th:href="@{/map}">LIVE MAP</a></li>
+                <li class="nav-item"><a class="nav-link" style="color:rgba(255,255,255,0.8);" th:href="@{/bookingSpot/}">BOOKING</a></li>
+                <li class="nav-item"><a class="nav-link" style="color:#c9b8ff;" th:href="@{/ai/analytics}">AI INSIGHTS</a></li>
+                <li class="nav-item"><a class="nav-link" style="color:rgba(255,255,255,0.8);" th:href="@{/logout}">LOGOUT</a></li>
+            </ul>
+        </div>
+    </nav>
+</div>
+
+<div class="container mt-3 mb-5" style="max-width:1200px;">
+    <div class="map-wrap">
+        <div class="d-flex align-items-start justify-content-between flex-wrap mb-3 gap-3">
+            <div>
+                <h3 style="color:#fff;font-size:22px;font-weight:700;margin:0;">
+                    <i class="fas fa-map-marked-alt me-2" style="color:#7eb8ff;"></i>Live Parking Map
+                </h3>
+                <p style="color:rgba(255,255,255,0.45);font-size:13px;margin:4px 0 0;">Click any spot card below — directions appear on the map!</p>
+            </div>
+            <div class="d-flex gap-2 flex-wrap">
+                <div class="leg-pill"><span class="dot dot-g"></span>Available</div>
+                <div class="leg-pill"><span class="dot dot-r"></span>Occupied</div>
+                <div class="leg-pill"><span class="dot dot-b"></span>Your Location</div>
+                <div class="leg-pill" id="totalCount"><i class="fas fa-spinner fa-spin me-1"></i>Loading...</div>
+            </div>
+        </div>
+
+        <!-- Route bar -->
+        <div class="rbar" id="rbar">
+            <div class="d-flex align-items-center flex-wrap gap-3">
+                <div style="font-weight:700;color:#c9b8ff;"><i class="fas fa-map-pin me-2"></i><span id="rName"></span></div>
+                <div><i class="fas fa-road me-1" style="color:#7eb8ff;"></i><span class="rdist" id="rDist">--</span></div>
+                <div><i class="fas fa-clock me-1" style="color:#ffd166;"></i><span class="rtime" id="rTime">--</span></div>
+                <div id="rStatus"></div>
+                <a id="gmbtn" href="#" target="_blank" class="gmbtn"><i class="fab fa-google me-1"></i>Google Maps</a>
+            </div>
+        </div>
+
+        <div id="map"></div>
+
+        <div class="mt-4">
+            <div style="font-size:16px;font-weight:700;color:#e0e0e0;margin-bottom:14px;display:flex;align-items:center;gap:8px;">
+                <i class="fas fa-parking" style="color:#7eb8ff;font-size:18px;"></i>
+                All Parking Spots
+                <span style="font-size:12px;color:rgba(255,255,255,0.35);font-weight:400;">— Click any card to get directions</span>
+            </div>
+            <div class="row" id="spotList"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Chatbot -->
+<div onclick="toggleChat()" style="position:fixed;bottom:30px;right:30px;background:linear-gradient(135deg,#5f89ff,#9d7bfe);color:#fff;border-radius:50%;width:60px;height:60px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:22px;z-index:9999;box-shadow:0 4px 20px rgba(95,137,255,0.6);">
+    <i class="fas fa-robot"></i>
+</div>
+<div id="cbox" style="display:none;position:fixed;bottom:100px;right:30px;width:320px;background:#0a0f28;border-radius:16px;overflow:hidden;z-index:9998;box-shadow:0 8px 30px rgba(0,0,0,0.7);border:1px solid rgba(95,137,255,0.3);">
+    <div style="background:linear-gradient(135deg,#5f89ff,#9d7bfe);padding:12px 16px;color:#fff;display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-weight:700;"><i class="fas fa-robot me-2"></i>Parking Assistant</span>
+        <span onclick="toggleChat()" style="cursor:pointer;font-size:20px;">×</span>
+    </div>
+    <div id="cmsgs" style="height:260px;overflow-y:auto;padding:12px;"></div>
+    <div style="padding:10px;border-top:1px solid rgba(255,255,255,0.08);display:flex;gap:8px;">
+        <input id="cinput" type="text" placeholder="Ask about parking..." style="flex:1;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.12);border-radius:8px;padding:8px 12px;color:#e0e0e0;outline:none;font-size:13px;" onkeypress="if(event.key==='Enter')sendChat()">
+        <button onclick="sendChat()" style="background:linear-gradient(135deg,#5f89ff,#9d7bfe);border:none;border-radius:8px;padding:8px 14px;color:#fff;cursor:pointer;"><i class="fas fa-paper-plane"></i></button>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+const LC = {
+    "Chennai Central":[13.0827,80.2707],"T Nagar":[13.0418,80.2341],
+    "Anna Nagar":[13.0850,80.2101],"Velachery":[12.9815,80.2180],
+    "Adyar":[13.0012,80.2565],"Tambaram":[12.9229,80.1275],
+    "Guindy":[13.0067,80.2206],"Mylapore":[13.0333,80.2667],
+    "Chromepet":[12.9516,80.1462],"Porur":[13.0368,80.1567],
+    "Sholinganallur":[12.9010,80.2279],"Vadapalani":[13.0500,80.2122],
+    "Kodambakkam":[13.0530,80.2209],"Perambur":[13.1167,80.2333],
+    "Nungambakkam":[13.0569,80.2425],"Chennai":[13.0827,80.2707]
+};
+
+const map = L.map('map').setView([13.0500,80.2100],12);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:19}).addTo(map);
+
+let userLoc = [13.0827,80.2707], routing = null;
+const spotCoords = {};
+
+navigator.geolocation.getCurrentPosition(pos=>{
+    userLoc=[pos.coords.latitude,pos.coords.longitude];
+    L.marker(userLoc,{icon:L.divIcon({className:'',html:'<div class="pulse"></div>',iconSize:[16,16],iconAnchor:[8,8]})})
+     .addTo(map).bindPopup('<b>You are here</b>');
+    map.setView(userLoc,13);
+},()=>{});
+
+function getCoords(loc){
+    for(const[k,v] of Object.entries(LC))
+        if(loc&&loc.toLowerCase().includes(k.toLowerCase()))
+            return [v[0]+(Math.random()-0.5)*0.004,v[1]+(Math.random()-0.5)*0.004];
+    return [13.05+(Math.random()-0.5)*0.04,80.21+(Math.random()-0.5)*0.04];
+}
+
+function showDir(id,coordsStr,name,loc,price,avail){
+    document.querySelectorAll('.scard').forEach(c=>c.classList.remove('sel'));
+    const card=document.getElementById(id);
+    if(card) card.classList.add('sel');
+    const coords=coordsStr.split(',').map(Number);
+    map.setView(coords,14);
+    if(routing){map.removeControl(routing);routing=null;}
+    const isA=avail==='Available';
+    routing=L.Routing.control({
+        waypoints:[L.latLng(userLoc[0],userLoc[1]),L.latLng(coords[0],coords[1])],
+        routeWhileDragging:false,
+        lineOptions:{styles:[{color:'#7eb8ff',weight:6,opacity:0.9}]},
+        createMarker:(i,wp)=>{
+            if(i===0) return L.marker(wp.latLng,{icon:L.divIcon({className:'',html:'<div style="background:#5f89ff;width:14px;height:14px;border-radius:50%;border:3px solid #fff;"></div>',iconSize:[14,14],iconAnchor:[7,7]})});
+            return L.circleMarker(wp.latLng,{radius:14,fillColor:isA?'#4cff91':'#ff4f4f',color:'#fff',weight:3,fillOpacity:1})
+                    .bindPopup('<b>'+name+'</b><br>'+loc+'<br>Rs.'+price+'/hr');
+        },
+        show:false,addWaypoints:false,fitSelectedRoutes:true,showAlternatives:false
+    }).addTo(map);
+    routing.on('routesfound',e=>{
+        const r=e.routes[0];
+        const dist=(r.summary.totalDistance/1000).toFixed(1);
+        const mins=Math.round(r.summary.totalTime/60);
+        document.getElementById('rbar').style.display='block';
+        document.getElementById('rName').textContent=name+' — '+loc;
+        document.getElementById('rDist').textContent=dist+' km away';
+        document.getElementById('rTime').textContent=mins+' min drive';
+        document.getElementById('rStatus').innerHTML=isA
+            ?'<span style="background:rgba(76,255,145,0.15);color:#4cff91;border:1px solid rgba(76,255,145,0.4);border-radius:20px;padding:3px 11px;font-size:11px;font-weight:700;">✅ Available • Rs.'+price+'/hr</span>'
+            :'<span style="background:rgba(255,79,79,0.15);color:#ff6b6b;border:1px solid rgba(255,79,79,0.4);border-radius:20px;padding:3px 11px;font-size:11px;font-weight:700;">🔴 Occupied</span>';
+        document.getElementById('gmbtn').href='https://www.google.com/maps/dir/?api=1&origin='+userLoc[0]+','+userLoc[1]+'&destination='+coords[0]+','+coords[1];
+    });
+    routing.on('routingerror',()=>{
+        document.getElementById('rbar').style.display='block';
+        document.getElementById('rName').textContent=name;
+        document.getElementById('rDist').textContent='Route calculated';
+        document.getElementById('rTime').textContent='See Google Maps';
+        document.getElementById('gmbtn').href='https://www.google.com/maps/dir/?api=1&origin='+userLoc[0]+','+userLoc[1]+'&destination='+coords[0]+','+coords[1];
+    });
+}
+
+async function loadSpots(){
+    try{
+        const res=await fetch('/map/spots');
+        const spots=await res.json();
+        document.getElementById('totalCount').innerHTML='<i class="fas fa-parking me-1"></i>'+spots.length+' spots';
+        const el=document.getElementById('spotList');
+        spots.forEach(spot=>{
+            const isA=spot.availability==='Available';
+            const color=isA?'#4cff91':'#ff4f4f';
+            const coords=getCoords(spot.location);
+            spotCoords[spot.id]=coords;
+            const cid='c'+spot.id;
+            const coordsStr=coords[0]+','+coords[1];
+
+            L.circleMarker(coords,{radius:13,fillColor:color,color:'#fff',weight:2.5,fillOpacity:0.95})
+             .addTo(map)
+             .on('click',()=>showDir(cid,coordsStr,spot.location,spot.spotLocation,spot.pricePerHour,spot.availability))
+             .bindPopup('<b>'+spot.location+'</b><br><small>'+spot.spotLocation+'</small><br>'+(isA?'<span style="color:#00c853">✅ Available</span>':'<span style="color:#ff5252">🔴 Occupied</span>')+'<br><b>Rs.'+spot.pricePerHour+'/hr</b>');
+
+            const col=document.createElement('div');
+            col.className='col-md-4 col-sm-6';
+            col.innerHTML=`
+              <div class="scard" id="${cid}" onclick="showDir('${cid}','${coordsStr}','${spot.location}','${spot.spotLocation}',${spot.pricePerHour},'${spot.availability}')">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                  <div><div class="sname">${spot.location}</div><div class="ssub">${spot.spotLocation}</div></div>
+                  <span class="${isA?'bavail':'bocc'}">${isA?'Available':'Occupied'}</span>
+                </div>
+                <div class="d-flex gap-3 mb-3">
+                  <span class="ptag"><i class="fas fa-tag me-1"></i>Rs.${spot.pricePerHour}/hr</span>
+                  <span class="ttag"><i class="fas fa-car me-1"></i>${spot.spotType}</span>
+                </div>
+                <div class="d-flex gap-2">
+                  <button class="dbtn" onclick="event.stopPropagation();showDir('${cid}','${coordsStr}','${spot.location}','${spot.spotLocation}',${spot.pricePerHour},'${spot.availability}')">
+                    <i class="fas fa-directions me-1"></i>Get Directions
+                  </button>
+                  ${isA?'<a href="/bookingSpot/" class="bbtn" onclick="event.stopPropagation()"><i class="fas fa-calendar-check me-1"></i>Book Now</a>':''}
+                </div>
+              </div>`;
+            el.appendChild(col);
+        });
+    }catch(e){document.getElementById('totalCount').innerHTML='Error loading';}
+}
+loadSpots();
+
+function toggleChat(){
+    const b=document.getElementById('cbox');
+    b.style.display=b.style.display==='none'?'block':'none';
+    if(b.style.display==='block'&&!document.getElementById('cmsgs').children.length)
+        addMsg('bot','Hi! Ask me about available spots, prices or EV charging!');
+}
+async function sendChat(){
+    const i=document.getElementById('cinput'),m=i.value.trim();if(!m)return;
+    addMsg('user',m);i.value='';
+    try{const r=await fetch('/chatbot/message',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:m})});addMsg('bot',(await r.json()).reply);}
+    catch(e){addMsg('bot','Sorry, error!');}
+}
+function addMsg(s,t){
+    const c=document.getElementById('cmsgs'),d=document.createElement('div');
+    d.style.cssText='margin:6px 0;padding:8px 12px;border-radius:10px;max-width:90%;word-wrap:break-word;white-space:pre-line;font-size:13px;'+(s==='user'?'background:linear-gradient(135deg,#5f89ff,#9d7bfe);color:#fff;margin-left:auto;text-align:right;':'background:rgba(255,255,255,0.07);color:#d0d0d0;border:1px solid rgba(255,255,255,0.1);');
+    d.textContent=t;c.appendChild(d);c.scrollTop=c.scrollHeight;
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>AI Analytics - Quick Park Assist</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" type="text/css" th:href="@{/css/style.css}">
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; }
+        .pg { background: rgba(8,12,40,0.92); border-radius: 16px; padding: 22px; margin-bottom: 20px; border: 1px solid rgba(255,255,255,0.1); }
+        .stat-box { border-radius: 14px; padding: 20px; text-align: center; border: 1px solid rgba(255,255,255,0.15); }
+        .stat-val { font-size: 30px; font-weight: 800; }
+        .stat-lbl { font-size: 12px; color: rgba(255,255,255,0.6); margin-top: 5px; font-weight: 500; }
+        .sec-title { font-size: 17px; font-weight: 700; color: #fff; margin-bottom: 14px; display: flex; align-items: center; gap: 10px; }
+        .tab-btn { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); border-radius: 20px; padding: 7px 18px; color: rgba(255,255,255,0.7); font-size: 13px; cursor: pointer; transition: 0.2s; font-weight: 500; }
+        .tab-btn.active { background: linear-gradient(135deg,#5f89ff,#9d7bfe); color: #fff; border-color: transparent; }
+        .insight-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: rgba(255,255,255,0.06); border-radius: 10px; margin-bottom: 8px; color: #e8e8e8; font-size: 13px; font-weight: 500; }
+        .forecast-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+        .fbar-wrap { flex: 1; background: rgba(255,255,255,0.1); border-radius: 20px; height: 10px; }
+        .fbar { height: 10px; border-radius: 20px; }
+        .badge-high { background: rgba(255,80,80,0.25); color: #ff8080; border: 1px solid rgba(255,80,80,0.4); border-radius: 20px; padding: 3px 12px; font-size: 11px; font-weight: 700; }
+        .badge-med { background: rgba(255,210,0,0.2); color: #ffd700; border: 1px solid rgba(255,210,0,0.4); border-radius: 20px; padding: 3px 12px; font-size: 11px; font-weight: 700; }
+        .badge-low { background: rgba(76,255,145,0.2); color: #4cff91; border: 1px solid rgba(76,255,145,0.4); border-radius: 20px; padding: 3px 12px; font-size: 11px; font-weight: 700; }
+        .notif-box { border-radius: 10px; padding: 12px 16px; margin-bottom: 8px; font-size: 13px; color: #fff; font-weight: 500; }
+        .dark-inp { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; padding: 9px 14px; color: #fff; font-size: 13px; outline: none; }
+        .dark-inp::placeholder { color: rgba(255,255,255,0.35); }
+        .predict-btn { background: linear-gradient(135deg,#5f89ff,#9d7bfe); border: none; border-radius: 10px; padding: 10px 22px; color: #fff; font-weight: 700; cursor: pointer; font-size: 13px; transition: 0.2s; }
+        .predict-btn:hover { opacity: 0.88; transform: scale(1.02); }
+        .price-box { border-radius: 12px; padding: 14px; text-align: center; border: 1px solid rgba(255,255,255,0.12); }
+        .price-val { font-size: 24px; font-weight: 800; }
+        .price-lbl { font-size: 11px; color: rgba(255,255,255,0.5); margin-top: 4px; }
+        textarea.dark-ta { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.15); border-radius: 10px; padding: 12px; color: #e0e0e0; font-size: 13px; resize: none; outline: none; width: 100%; }
+        textarea.dark-ta::placeholder { color: rgba(255,255,255,0.3); }
+        .sent-bar { background: rgba(255,255,255,0.08); border-radius: 20px; height: 10px; margin: 8px 0; }
+        .sent-fill { height: 10px; border-radius: 20px; transition: width 0.5s ease; }
+    </style>
+</head>
+<body th:style="'background: linear-gradient(rgb(0 14 38/72%), rgba(6 26 79/50%)), url('+@{/images/bgImage.jpg}+') no-repeat center center/cover; background-attachment:fixed;'">
+
+<div class="container-fluid">
+    <nav class="navbar navbar-expand-lg">
+        <a class="navbar-brand fw-bold" style="color:#fff;" href="#">Smart Parking Booking</a>
+        <div class="collapse navbar-collapse">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item"><a class="nav-link" style="color:rgba(255,255,255,0.8);" th:href="@{/}">HOME</a></li>
+                <li class="nav-item"><a class="nav-link" style="color:rgba(255,255,255,0.8);" th:href="@{/dashboard}">DASHBOARD</a></li>
+                <li class="nav-item"><a class="nav-link" style="color:rgba(255,255,255,0.8);" th:href="@{/map}">LIVE MAP</a></li>
+                <li class="nav-item"><a class="nav-link fw-bold" style="color:#c9b8ff;" th:href="@{/ai/analytics}">AI INSIGHTS</a></li>
+                <li class="nav-item"><a class="nav-link" style="color:#ff69b4;font-weight:600;" th:href="@{/society}">SOCIETY</a></li>
+                <li class="nav-item"><a class="nav-link" style="color:rgba(255,255,255,0.8);" th:href="@{/logout}">LOGOUT</a></li>
+            </ul>
+        </div>
+    </nav>
+</div>
+
+<div class="container mt-3 mb-5" style="max-width:1100px;">
+
+    <!-- PAGE TITLE -->
+    <div class="text-center mb-4">
+        <h2 style="color:#fff;font-size:26px;font-weight:800;"><i class="fas fa-brain me-2" style="color:#c9b8ff;"></i>AI Parking Analytics & Insights</h2>
+        <p style="color:rgba(255,255,255,0.5);font-size:14px;">Smart AI features powered by your parking data</p>
+    </div>
+
+    <!-- STAT BOXES -->
+    <div th:if="${analytics != null}" class="row mb-4">
+        <div class="col-6 col-md-3 mb-3">
+            <div class="stat-box" style="background:linear-gradient(135deg,rgba(95,137,255,0.25),rgba(95,137,255,0.1));">
+                <div class="stat-val" style="color:#7eb8ff;" th:text="${analytics.totalBookings}">0</div>
+                <div class="stat-lbl">Total Bookings</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3 mb-3">
+            <div class="stat-box" style="background:linear-gradient(135deg,rgba(76,255,145,0.2),rgba(76,255,145,0.08));">
+                <div class="stat-val" style="color:#4cff91;">₹<span th:text="${analytics.totalSpent}">0</span></div>
+                <div class="stat-lbl">Total Spent</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3 mb-3">
+            <div class="stat-box" style="background:linear-gradient(135deg,rgba(255,209,102,0.2),rgba(255,209,102,0.08));">
+                <div class="stat-val" style="color:#ffd166;" th:text="${analytics.avgDuration} + 'h'">0h</div>
+                <div class="stat-lbl">Avg Duration</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3 mb-3">
+            <div class="stat-box" style="background:linear-gradient(135deg,rgba(157,123,254,0.25),rgba(157,123,254,0.1));">
+                <div class="stat-val" style="color:#c9b8ff;">₹<span th:text="${analytics.avgSpend}">0</span></div>
+                <div class="stat-lbl">Avg per Booking</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB BUTTONS -->
+    <div class="d-flex gap-2 mb-4 flex-wrap">
+        <button class="tab-btn active" onclick="switchTab('insights',this)">💡 Insights</button>
+        <button class="tab-btn" onclick="switchTab('forecast',this)">📊 Forecast</button>
+        <button class="tab-btn" onclick="switchTab('sentiment',this)">😊 Sentiment</button>
+        <button class="tab-btn" onclick="switchTab('price',this)">💰 Price AI</button>
+        <button class="tab-btn" onclick="switchTab('notifs',this)">🔔 Notifications</button>
+    </div>
+
+    <!-- INSIGHTS PANEL -->
+    <div id="panel-insights">
+        <div class="pg">
+            <div class="sec-title"><span style="font-size:22px;">💡</span>Your Parking Insights</div>
+            <div th:if="${analytics != null}">
+                <div class="insight-row"><span style="font-size:18px;">🚗</span><span th:text="'You have made ' + ${analytics.totalBookings} + ' bookings total'">--</span></div>
+                <div class="insight-row"><span style="font-size:18px;">📍</span><span th:text="'Your favourite parking spot is ' + ${analytics.favouriteLocation}">--</span></div>
+                <div class="insight-row"><span style="font-size:18px;">📅</span><span th:text="'You usually park on ' + ${analytics.favouriteDay} + 's'">--</span></div>
+                <div class="insight-row"><span style="font-size:18px;">⏰</span><span th:text="'Your peak parking time is ' + ${analytics.peakHour} + ':00'">--</span></div>
+                <div class="insight-row"><span style="font-size:18px;">💰</span><span th:text="'Total spent on parking: Rs.' + ${analytics.totalSpent}">--</span></div>
+                <div class="insight-row"><span style="font-size:18px;">⏱️</span><span th:text="'Average parking duration: ' + ${analytics.avgDuration} + ' hours'">--</span></div>
+                <div class="insight-row"><span style="font-size:18px;">💵</span><span th:text="'Average spend per booking: Rs.' + ${analytics.avgSpend}">--</span></div>
+            </div>
+            <div th:if="${analytics == null}" class="insight-row" style="justify-content:center;color:rgba(255,255,255,0.4);">
+                <span style="font-size:18px;">ℹ️</span> Make some bookings to see your personalised insights!
+            </div>
+        </div>
+    </div>
+
+    <!-- FORECAST PANEL -->
+    <div id="panel-forecast" style="display:none;">
+        <div class="pg">
+            <div class="sec-title"><span style="font-size:22px;">📊</span>Demand Forecast (Next 6 Hours)</div>
+            <div id="forecastData">
+                <div style="color:rgba(255,255,255,0.4);text-align:center;padding:16px;"><i class="fas fa-spinner fa-spin me-2"></i>Loading forecast...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SENTIMENT PANEL -->
+    <div id="panel-sentiment" style="display:none;">
+        <div class="pg">
+            <div class="sec-title"><span style="font-size:22px;">😊</span>Review Sentiment Analyser</div>
+            <p style="color:rgba(255,255,255,0.55);font-size:13px;margin-bottom:14px;">Type any parking review — AI analyses sentiment instantly as you type!</p>
+            <textarea class="dark-ta mb-3" id="reviewInput" rows="4" placeholder="e.g. Great clean parking spot, very safe and convenient!"></textarea>
+            <button class="predict-btn" onclick="doSentiment()"><i class="fas fa-magic me-2"></i>Analyse Sentiment</button>
+            <div id="sentResult" style="margin-top:16px;"></div>
+        </div>
+    </div>
+
+    <!-- PRICE PANEL -->
+    <div id="panel-price" style="display:none;">
+        <div class="pg">
+            <div class="sec-title"><span style="font-size:22px;">💰</span>Smart Price Prediction</div>
+            <p style="color:rgba(255,255,255,0.55);font-size:13px;margin-bottom:16px;">AI predicts parking prices based on time of day and demand patterns.</p>
+            <div class="row align-items-end mb-3">
+                <div class="col-md-4 mb-2">
+                    <label style="color:rgba(255,255,255,0.6);font-size:12px;display:block;margin-bottom:6px;">Spot ID</label>
+                    <input id="priceSpotId" type="number" class="dark-inp w-100" placeholder="Enter Spot ID (e.g. 1)">
+                </div>
+                <div class="col-md-4 mb-2">
+                    <label style="color:rgba(255,255,255,0.6);font-size:12px;display:block;margin-bottom:6px;">Hour (0–23)</label>
+                    <input id="priceHour" type="number" min="0" max="23" class="dark-inp w-100" placeholder="e.g. 9 for 9AM">
+                </div>
+                <div class="col-md-4 mb-2">
+                    <button class="predict-btn w-100" onclick="predictPrice()"><i class="fas fa-calculator me-2"></i>Predict Price</button>
+                </div>
+            </div>
+            <div id="priceResult"></div>
+        </div>
+    </div>
+
+    <!-- NOTIFICATIONS PANEL -->
+    <div id="panel-notifs" style="display:none;">
+        <div class="pg">
+            <div class="sec-title"><span style="font-size:22px;">🔔</span>Smart Notifications</div>
+            <div id="notifData">
+                <div style="color:rgba(255,255,255,0.4);text-align:center;padding:16px;"><i class="fas fa-spinner fa-spin me-2"></i>Loading notifications...</div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Chatbot -->
+<div onclick="toggleChat()" style="position:fixed;bottom:30px;right:30px;background:linear-gradient(135deg,#5f89ff,#9d7bfe);color:#fff;border-radius:50%;width:60px;height:60px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:22px;z-index:9999;box-shadow:0 4px 20px rgba(95,137,255,0.6);">
+    <i class="fas fa-robot"></i>
+</div>
+<div id="cbox" style="display:none;position:fixed;bottom:100px;right:30px;width:320px;background:#0a0f28;border-radius:16px;overflow:hidden;z-index:9998;box-shadow:0 8px 30px rgba(0,0,0,0.7);border:1px solid rgba(95,137,255,0.3);">
+    <div style="background:linear-gradient(135deg,#5f89ff,#9d7bfe);padding:12px 16px;color:#fff;display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-weight:700;"><i class="fas fa-robot me-2"></i>Parking Assistant</span>
+        <span onclick="toggleChat()" style="cursor:pointer;font-size:20px;">×</span>
+    </div>
+    <div id="cmsgs" style="height:260px;overflow-y:auto;padding:12px;"></div>
+    <div style="padding:10px;border-top:1px solid rgba(255,255,255,0.08);display:flex;gap:8px;">
+        <input id="cinput" type="text" placeholder="Ask about parking..." style="flex:1;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.12);border-radius:8px;padding:8px 12px;color:#e0e0e0;outline:none;font-size:13px;" onkeypress="if(event.key==='Enter')sendChat()">
+        <button onclick="sendChat()" style="background:linear-gradient(135deg,#5f89ff,#9d7bfe);border:none;border-radius:8px;padding:8px 14px;color:#fff;cursor:pointer;"><i class="fas fa-paper-plane"></i></button>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+// Tab switch
+function switchTab(tab, btn) {
+    ['insights','forecast','sentiment','price','notifs'].forEach(t=>{
+        document.getElementById('panel-'+t).style.display = t===tab?'block':'none';
+    });
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    if(tab==='forecast') loadForecast();
+    if(tab==='notifs') loadNotifs();
+}
+
+// Forecast
+async function loadForecast() {
+    try {
+        const res = await fetch('/ai/forecast');
+        const data = await res.json();
+        const el = document.getElementById('forecastData');
+        if(!data.forecast || !data.forecast.length) {
+            el.innerHTML='<div style="color:rgba(255,255,255,0.4);text-align:center;padding:16px;">Forecast data unavailable</div>'; return;
+        }
+        el.innerHTML = data.forecast.map(f=>{
+            const isH=f.demandLevel==='HIGH', isM=f.demandLevel==='MEDIUM';
+            const barColor = isH?'#ff8080':isM?'#ffd700':'#4cff91';
+            const badge = isH?'badge-high':isM?'badge-med':'badge-low';
+            const width = isH?85:isM?50:25;
+            return `<div class="forecast-row">
+                <span style="min-width:55px;color:#e0e0e0;font-size:13px;font-weight:600;">⏰ ${f.hour}</span>
+                <div class="fbar-wrap"><div class="fbar" style="width:${width}%;background:${barColor};"></div></div>
+                <span class="${badge}">${f.demandLevel}</span>
+                <span style="color:rgba(255,255,255,0.5);font-size:12px;min-width:120px;">${f.recommendation}</span>
+            </div>`;
+        }).join('');
+    } catch(e){ document.getElementById('forecastData').innerHTML='<div style="color:rgba(255,255,255,0.4);text-align:center;">Forecast unavailable — AI service may be offline</div>'; }
+}
+
+// Sentiment
+function doSentiment() {
+    const text = document.getElementById('reviewInput').value.trim();
+    if(!text){ alert('Please enter a review!'); return; }
+    const pos=['good','great','clean','safe','convenient','easy','perfect','nice','love','best','amazing','smooth','fast','reliable','helpful','cheap'];
+    const neg=['bad','dirty','unsafe','difficult','expensive','far','crowded','broken','poor','worst','terrible','hate','avoid','issue','problem','dark'];
+    const t=text.toLowerCase();
+    const pc=pos.filter(w=>t.includes(w)).length, nc=neg.filter(w=>t.includes(w)).length;
+    let emoji,label,color,score,tip;
+    if(pc>nc){emoji='😊';label='POSITIVE';color='#4cff91';score=Math.min(97,60+pc*9);tip='Great review! This spot sounds like a winner! 🏆';}
+    else if(nc>pc){emoji='😞';label='NEGATIVE';color='#ff8080';score=Math.max(8,40-nc*9);tip='Sounds like this spot needs improvement.';}
+    else{emoji='😐';label='NEUTRAL';color='#ffd700';score=50;tip='Mixed feelings — could be better or worse for others.';}
+    document.getElementById('sentResult').innerHTML=`
+        <div style="background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.12);border-radius:14px;padding:20px;">
+            <div style="display:flex;align-items:center;gap:16px;margin-bottom:12px;">
+                <span style="font-size:48px;">${emoji}</span>
+                <div>
+                    <div style="color:${color};font-size:22px;font-weight:800;">${label}</div>
+                    <div style="color:rgba(255,255,255,0.5);font-size:13px;">Confidence Score</div>
+                </div>
+                <div style="margin-left:auto;color:${color};font-size:36px;font-weight:900;">${score}%</div>
+            </div>
+            <div class="sent-bar"><div class="sent-fill" style="width:${score}%;background:${color};"></div></div>
+            <div style="color:rgba(255,255,255,0.6);font-size:13px;margin-top:8px;font-style:italic;">${tip}</div>
+        </div>`;
+}
+
+// Price Prediction
+async function predictPrice() {
+    const spotId = document.getElementById('priceSpotId').value;
+    const hour = document.getElementById('priceHour').value || new Date().getHours();
+    if(!spotId){ alert('Please enter a Spot ID!'); return; }
+    try {
+        const res = await fetch('/ai/predict-price',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({spotId:parseInt(spotId),hour:parseInt(hour)})});
+        const data = await res.json();
+        if(data.error){ document.getElementById('priceResult').innerHTML=`<div style="color:#ff8080;padding:12px;">Error: ${data.error}</div>`; return; }
+        const isPeak = data.isPeakHour;
+        document.getElementById('priceResult').innerHTML=`
+            <div style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);border-radius:14px;padding:20px;">
+                <div class="row text-center mb-3">
+                    <div class="col-4">
+                        <div class="price-box" style="background:rgba(95,137,255,0.15);">
+                            <div class="price-val" style="color:#7eb8ff;">Rs.${data.currentPrice}</div>
+                            <div class="price-lbl">Base Price</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="price-box" style="background:${isPeak?'rgba(255,80,80,0.15)':'rgba(76,255,145,0.12)'};">
+                            <div class="price-val" style="color:${isPeak?'#ff8080':'#4cff91'};">Rs.${data.predictedPrice}</div>
+                            <div class="price-lbl">${isPeak?'Peak Hour':'Normal Hour'}</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="price-box" style="background:rgba(76,255,145,0.12);">
+                            <div class="price-val" style="color:#4cff91;">Rs.${data.bestPrice}</div>
+                            <div class="price-lbl">Best at ${data.bestTimeToPark}</div>
+                        </div>
+                    </div>
+                </div>
+                <div style="background:rgba(255,209,102,0.1);border:1px solid rgba(255,209,102,0.25);border-radius:10px;padding:12px;color:#ffd166;font-size:13px;font-weight:600;text-align:center;">
+                    💡 ${data.tip || (isPeak ? 'Peak hours — prices are higher now!' : 'Good time to park — off-peak rates!')}
+                </div>
+            </div>`;
+    } catch(e){ document.getElementById('priceResult').innerHTML=`<div style="color:#ff8080;padding:12px;">Price prediction failed — AI service may be offline</div>`; }
+}
+
+// Notifications
+async function loadNotifs() {
+    try {
+        const res = await fetch('/ai/notifications');
+        const data = await res.json();
+        const el = document.getElementById('notifData');
+        if(!data.notifications || !data.notifications.length) {
+            el.innerHTML='<div style="color:rgba(255,255,255,0.4);text-align:center;padding:16px;">No notifications right now</div>'; return;
+        }
+        const colors = {INFO:'rgba(95,137,255,0.18)',WARNING:'rgba(255,193,7,0.18)',SUCCESS:'rgba(76,255,145,0.15)',REMINDER:'rgba(157,123,254,0.18)'};
+        el.innerHTML = data.notifications.map(n=>`
+            <div class="notif-box" style="background:${colors[n.type]||'rgba(255,255,255,0.08)'};border:1px solid rgba(255,255,255,0.1);">
+                <span style="font-size:18px;margin-right:10px;">${n.icon}</span>
+                <span>${n.message}</span>
+            </div>`).join('');
+    } catch(e){ document.getElementById('notifData').innerHTML='<div style="color:rgba(255,255,255,0.4);text-align:center;">Notifications unavailable</div>'; }
+}
+
+// Chatbot
+function toggleChat(){
+    const b=document.getElementById('cbox');
+    b.style.display=b.style.display==='none'?'block':'none';
+    if(b.style.display==='block'&&!document.getElementById('cmsgs').children.length)
+        addMsg('bot','Hi! Ask me about available spots, prices or EV charging!');
+}
+async function sendChat(){
+    const i=document.getElementById('cinput'),m=i.value.trim();if(!m)return;
+    addMsg('user',m);i.value='';
+    try{const r=await fetch('/chatbot/message',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:m})});addMsg('bot',(await r.json()).reply);}
+    catch(e){addMsg('bot','Sorry, error!');}
+}
+function addMsg(s,t){
+    const c=document.getElementById('cmsgs'),d=document.createElement('div');
+    d.style.cssText='margin:6px 0;padding:8px 12px;border-radius:10px;max-width:90%;word-wrap:break-word;white-space:pre-line;font-size:13px;'+(s==='user'?'background:linear-gradient(135deg,#5f89ff,#9d7bfe);color:#fff;margin-left:auto;text-align:right;':'background:rgba(255,255,255,0.08);color:#d0d0d0;border:1px solid rgba(255,255,255,0.1);');
+    d.textContent=t;c.appendChild(d);c.scrollTop=c.scrollHeight;
+}
+</script>
+</body>
+</html>
